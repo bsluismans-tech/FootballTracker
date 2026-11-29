@@ -320,9 +320,9 @@ export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onE
             <button
               onClick={onPrepareGame}
               disabled={!canStart}
-              className="pointer-events-auto w-full h-12 bg-white text-navy rounded-xl text-sm font-semibold shadow-lg shadow-navy/15 ring-1 ring-navy/15 disabled:text-gray-400 disabled:shadow-none flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+              className="pointer-events-auto w-full h-12 bg-white text-navy rounded-xl text-base font-semibold shadow-lg shadow-navy/15 ring-1 ring-navy/15 disabled:text-gray-400 disabled:shadow-none flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
             >
-              <ClipboardList size={17} />
+              <ClipboardList size={18} />
               Wedstrijd voorbereiden
             </button>
           </div>
