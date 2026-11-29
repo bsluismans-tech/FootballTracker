@@ -40,7 +40,7 @@ export default {
     }
 
     try {
-      const body = (await request.json()) as { prompt?: string };
+      const body = (await request.json()) as { prompt?: string; max_tokens?: number };
       const prompt = body?.prompt;
       if (!prompt || typeof prompt !== 'string') {
         return new Response(JSON.stringify({ error: 'Body moet { "prompt": "..." } bevatten' }), {
@@ -51,6 +51,8 @@ export default {
 
       const result = (await env.AI.run(MODEL, {
         messages: [{ role: 'user', content: prompt }],
+        // Zonder max_tokens kapt Workers AI af rond ~256 tokens. Optioneel vanuit de app, begrensd.
+        ...(typeof body.max_tokens === 'number' ? { max_tokens: Math.min(Math.max(body.max_tokens, 64), 1024) } : {}),
       })) as any;
 
       // Verschillende Workers AI-modellen geven de tekst in een net iets ander veld terug —

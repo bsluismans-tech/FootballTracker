@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { ClipboardEdit, Sparkles, Loader2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ClipboardEdit, Sparkles, Loader2, Camera, Share2, X } from 'lucide-react';
 import type { Game, Player } from '../types';
 import { generateMatchReport } from '../utils/aiMatchReport';
+import { buildShareText, composeResultImage, shareResult, type ScoreboardInfo } from '../utils/shareResult';
 
 interface Props {
   currentGame: Game;
@@ -17,6 +18,54 @@ export const MatchReview: React.FC<Props> = ({ currentGame, players, totalGoals,
   // gebruiker zelf iets wijzigt, verdwijnt dat (het is dan hun eigen tekst geworden).
   const [wasAiFilled, setWasAiFilled] = useState(false);
   const [generationFailed, setGenerationFailed] = useState(false);
+
+  // Teamfoto met scorebord: enkel lokaal in het geheugen, niet opgeslagen in Firebase.
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [resultImage, setResultImage] = useState<Blob | null>(null);
+  const [resultImageUrl, setResultImageUrl] = useState<string | null>(null);
+  const [isComposing, setIsComposing] = useState(false);
+  const [shareHint, setShareHint] = useState<string | null>(null);
+
+  const scoreboard: ScoreboardInfo = {
+    ourGoals: totalGoals,
+    opponentGoals: totalOpponentGoals,
+    opponent: currentGame.opponent || 'Tegenstander',
+    isAway: !!currentGame.isAway,
+    date: currentGame.date,
+  };
+
+  // De afbeelding opnieuw opbouwen zodra de foto of de score wijzigt (bv. een doelpunt nog
+  // gecorrigeerd via Terug). Vooraf klaarzetten is nodig: iOS staat delen enkel toe rechtstreeks
+  // vanuit de klik, zonder tussentijds async werk.
+  useEffect(() => {
+    if (!photo) { setResultImage(null); return; }
+    let cancelled = false;
+    setIsComposing(true);
+    composeResultImage(photo, scoreboard)
+      .then(blob => { if (!cancelled) setResultImage(blob); })
+      .catch(err => { console.warn('Uitslagfoto maken mislukt:', err); if (!cancelled) setResultImage(null); })
+      .finally(() => { if (!cancelled) setIsComposing(false); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photo, totalGoals, totalOpponentGoals, currentGame.opponent, currentGame.isAway, currentGame.date]);
+
+  useEffect(() => {
+    if (!resultImage) { setResultImageUrl(null); return; }
+    const url = URL.createObjectURL(resultImage);
+    setResultImageUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [resultImage]);
+
+  const handleShare = async () => {
+    setShareHint(null);
+    const outcome = await shareResult(buildShareText(scoreboard, currentGame.notes || ''), resultImage);
+    if (outcome === 'shared' && resultImage) {
+      setShareHint('Tekst staat ook op je klembord — zie je ze niet in WhatsApp, plak ze dan als bijschrift.');
+    } else if (outcome === 'whatsapp-link' && resultImage) {
+      setShareHint('Delen met foto lukt niet in deze browser: enkel de tekst werd naar WhatsApp gestuurd.');
+    }
+  };
 
   const handleGenerate = async () => {
     setIsGenerating(true);
@@ -72,6 +121,55 @@ export const MatchReview: React.FC<Props> = ({ currentGame, players, totalGoals,
             Kon geen AI-verslag genereren. Probeer het straks opnieuw (zie console voor details).
           </p>
         )}
+      </div>
+
+      <div className="bg-white p-4 rounded-2xl shadow-sm ring-1 ring-navy/5 space-y-3">
+        <h3 className="text-base font-semibold flex items-center gap-2 text-navy"><Share2 size={18} className="text-navy/50" /> Uitslag delen</h3>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(f); e.target.value = ''; }}
+        />
+        {photo ? (
+          <div className="relative rounded-lg overflow-hidden bg-navy/5 min-h-32 flex items-center justify-center">
+            {resultImageUrl && <img src={resultImageUrl} alt="Teamfoto met eindscore" className="w-full h-auto block" />}
+            {isComposing && <Loader2 size={24} className="absolute animate-spin text-navy/60" />}
+            <button
+              onClick={() => setPhoto(null)}
+              aria-label="Foto verwijderen"
+              className="absolute top-2 end-2 w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full py-6 rounded-lg border-2 border-dashed border-navy/15 text-navy/60 font-semibold text-sm flex flex-col items-center gap-2 active:scale-95 transition-all"
+          >
+            <Camera size={24} />
+            Teamfoto toevoegen (trekken of uit je foto's)
+          </button>
+        )}
+        {photo && (
+          <button onClick={() => fileInputRef.current?.click()} className="w-full text-xs font-semibold text-navy/60 underline">
+            Andere foto kiezen
+          </button>
+        )}
+        <button
+          onClick={handleShare}
+          disabled={isComposing}
+          className="w-full py-3.5 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 bg-[#25D366] text-white disabled:opacity-60 active:scale-95 transition-all"
+        >
+          <Share2 size={16} />
+          Delen via WhatsApp
+        </button>
+        {!currentGame.notes?.trim() && (
+          <p className="text-xs text-gray-500 text-center">Tip: genereer eerst het verslag, dan gaat dat mee in het bericht.</p>
+        )}
+        {shareHint && <p className="text-xs text-gray-500 text-center">{shareHint}</p>}
       </div>
     </div>
   );
