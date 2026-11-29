@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import { X, Wand2, Pin, PinOff, Lock, Unlock, ArrowUpRight, ArrowLeftRight, Hand, Trash2, Pencil } from 'lucide-react';
+import { X, Wand2, Pin, PinOff, Lock, Unlock, ArrowUpRight, ArrowLeftRight, Hand, Trash2, Pencil, ArrowRight } from 'lucide-react';
 import type { FieldPosition, Game, Player } from '../types';
 import { MatchSetup } from './MatchSetup';
 import { FORMATION_ROWS, POSITION_LABELS, POSITION_SHORT_LABELS } from '../utils/positions';
@@ -178,10 +178,9 @@ export const MatchPrep: React.FC<Props> = ({ initialGame, players, games, onSave
     return (Object.entries(prof.positionCounts) as [FieldPosition, number][])
       .sort((a, b) => b[1] - a[1])
       .slice(0, 2)
-      .map(([pos]) => POSITION_LABELS[pos].toLowerCase())
+      .map(([pos]) => POSITION_CODES[pos])
       .join(', ');
   };
-  const plannedQuarters = (id: number) => lineups.filter(lu => Object.values(lu).includes(id)).length;
 
   const { rows } = useMemo(
     () => summarizePlan(lineups, presentPlayers, profiles, playtime),
@@ -258,7 +257,6 @@ export const MatchPrep: React.FC<Props> = ({ initialGame, players, games, onSave
     const pos = pickerPos;
     const cat = POSITION_CATEGORY[pos];
     const currentId = lineup[pos];
-    const fieldPosOf = (id: number) => (Object.entries(lineup) as [FieldPosition, number][]).find(([, pid]) => pid === id)?.[0];
     const candidates = presentPlayers
       .filter(p => p.id !== currentId)
       .map(p => ({ p, fits: !!profiles[p.id]?.allowedCategories.includes(cat), count: profiles[p.id]?.positionCounts[pos] || 0 }))
@@ -285,7 +283,6 @@ export const MatchPrep: React.FC<Props> = ({ initialGame, players, games, onSave
           )}
           <div className="overflow-y-auto p-2">
             {candidates.map(({ p, fits }) => {
-              const onFieldAt = fieldPosOf(p.id);
               return (
                 <button
                   key={p.id}
@@ -299,10 +296,6 @@ export const MatchPrep: React.FC<Props> = ({ initialGame, players, games, onSave
                       {!fits && <span className="text-[11px] font-medium text-amber-600">nieuwe positie</span>}
                     </div>
                     <p className="text-xs text-gray-500 truncate">Meestal: {usualPositions(p.id)}</p>
-                  </div>
-                  <div className="text-end shrink-0">
-                    <p className="text-xs font-semibold text-navy/70">{onFieldAt ? POSITION_SHORT_LABELS[onFieldAt] : 'Bank'}</p>
-                    <p className="text-[11px] text-gray-400">{plannedQuarters(p.id)} kw.</p>
                   </div>
                 </button>
               );
@@ -421,6 +414,12 @@ export const MatchPrep: React.FC<Props> = ({ initialGame, players, games, onSave
               restOut.forEach((out, n) => pairs.push({ out, in: restIn[n] }));
               restIn.slice(restOut.length).forEach(inn => pairs.push({ in: inn }));
               const stayOnBench = bench.filter(id => !outgoing.includes(id));
+              // Spelers die blijven staan maar van positie wisselen.
+              const positionChanges = quarterIdx > 0
+                ? (Object.entries(lineup) as [FieldPosition, number][])
+                    .filter(([pos, id]) => prevPosOf(id) != null && prevPosOf(id) !== pos)
+                    .map(([pos, id]) => ({ id, from: prevPosOf(id)!, to: pos }))
+                : [];
 
               const Out = ({ id }: { id: number }) => (
                 <span className="inline-flex items-center gap-1.5 min-w-0">
@@ -439,16 +438,33 @@ export const MatchPrep: React.FC<Props> = ({ initialGame, players, games, onSave
                 <>
                   {pairs.length > 0 && (
                     <div className="space-y-1.5 mb-3">
-                      {pairs.map((pr, n) => (
-                        <div key={n} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                          {pr.out != null ? <Out id={pr.out} /> : <span />}
-                          <ArrowLeftRight size={14} className="text-gray-400" />
-                          {pr.in != null ? <In id={pr.in} /> : <span />}
+                      {pairs.map((pr, n) => {
+                        const pos = pr.in != null ? fieldPos(pr.in) : undefined;
+                        return (
+                          <div key={n} className="flex items-center gap-2 flex-wrap">
+                            {pr.out != null && <Out id={pr.out} />}
+                            {pr.out != null && pr.in != null && <ArrowLeftRight size={13} className="text-gray-400 shrink-0" />}
+                            {pr.in != null && <In id={pr.in} />}
+                            {pos && <span className="text-xs text-gray-400">({POSITION_LABELS[pos].toLowerCase()})</span>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {positionChanges.length > 0 && (
+                    <div className="space-y-1.5 mb-3">
+                      <p className="text-xs font-semibold text-gray-500">Positiewissel</p>
+                      {positionChanges.map(c => (
+                        <div key={c.id} className="flex items-center gap-2 flex-wrap text-sm">
+                          <span className="font-semibold text-navy">{name(c.id)}</span>
+                          <span className="text-gray-500">{POSITION_LABELS[c.from].toLowerCase()}</span>
+                          <ArrowRight size={13} className="text-amber-500 shrink-0" />
+                          <span className="text-navy font-medium">{POSITION_LABELS[c.to].toLowerCase()}</span>
                         </div>
                       ))}
                     </div>
                   )}
-                  {quarterIdx > 0 && pairs.length === 0 && <p className="text-xs text-gray-500 mb-2">Geen wissels t.o.v. kwart {quarterIdx}.</p>}
+                  {quarterIdx > 0 && pairs.length === 0 && positionChanges.length === 0 && <p className="text-xs text-gray-500 mb-2">Geen wissels t.o.v. kwart {quarterIdx}.</p>}
                   {stayOnBench.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-xs text-gray-500">{quarterIdx > 0 ? 'Blijft op de bank:' : 'Op de bank:'}</span>
