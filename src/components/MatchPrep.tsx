@@ -404,27 +404,63 @@ export const MatchPrep: React.FC<Props> = ({ initialGame, players, games, onSave
 
           <div className="bg-white p-4 rounded-2xl shadow-sm ring-1 ring-navy/5">
             <h3 className="text-sm font-semibold text-navy mb-2">Wissels kwart {quarterIdx + 1}</h3>
-            {bench.length === 0 ? (
-              <p className="text-xs text-gray-500">Geen wisselspelers.</p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {bench.map(id => {
-                  const goesOut = quarterIdx > 0 && prevPosOf(id) != null;
-                  return (
-                    <span key={id} className={`px-2.5 py-1 rounded-md text-xs font-semibold ${goesOut ? 'bg-red-50 text-red-700' : 'bg-gray-100 text-gray-600'}`}>
-                      {name(id)}{goesOut && ' · eruit'}
-                    </span>
-                  );
-                })}
-              </div>
-            )}
-            {quarterIdx > 0 && (
-              <p className="mt-3 text-[11px] text-gray-500 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="inline-flex items-center gap-1"><span className="px-1 rounded bg-volt text-navy font-bold text-[10px]">IN</span> komt erin</span>
-                <span className="inline-flex items-center gap-1"><span className="w-3.5 h-3.5 rounded-full bg-amber-400 inline-flex items-center justify-center"><ArrowLeftRight size={8} strokeWidth={3} /></span> andere positie</span>
-                <span>zonder label: blijft staan</span>
-              </p>
-            )}
+            {(() => {
+              // Wissels t.o.v. het vorige kwart als paren UIT -> IN. Eerst koppelen we wie
+              // exact de plaats inneemt van wie eruit gaat, de rest in volgorde.
+              const fieldPos = (id: number) => (Object.entries(lineup) as [FieldPosition, number][]).find(([, pid]) => pid === id)?.[0];
+              const outgoing = quarterIdx > 0 ? bench.filter(id => prevPosOf(id) != null) : [];
+              const incoming = quarterIdx > 0 ? (Object.values(lineup) as number[]).filter(id => prevPosOf(id) == null) : [];
+              const pairs: { out?: number; in?: number }[] = [];
+              const restIn = [...incoming];
+              const restOut: number[] = [];
+              outgoing.forEach(out => {
+                const idx = restIn.findIndex(inn => fieldPos(inn) === prevPosOf(out));
+                if (idx >= 0) pairs.push({ out, in: restIn.splice(idx, 1)[0] });
+                else restOut.push(out);
+              });
+              restOut.forEach((out, n) => pairs.push({ out, in: restIn[n] }));
+              restIn.slice(restOut.length).forEach(inn => pairs.push({ in: inn }));
+              const stayOnBench = bench.filter(id => !outgoing.includes(id));
+
+              const Out = ({ id }: { id: number }) => (
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <span className="px-1.5 py-0.5 rounded bg-red-500 text-white text-[10px] font-bold shrink-0">UIT</span>
+                  <span className="text-sm font-semibold text-navy truncate">{name(id)}</span>
+                </span>
+              );
+              const In = ({ id }: { id: number }) => (
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <span className="px-1.5 py-0.5 rounded bg-green-600 text-white text-[10px] font-bold shrink-0">IN</span>
+                  <span className="text-sm font-semibold text-navy truncate">{name(id)}</span>
+                </span>
+              );
+
+              return (
+                <>
+                  {pairs.length > 0 && (
+                    <div className="space-y-1.5 mb-3">
+                      {pairs.map((pr, n) => (
+                        <div key={n} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                          {pr.out != null ? <Out id={pr.out} /> : <span />}
+                          <ArrowLeftRight size={14} className="text-gray-400" />
+                          {pr.in != null ? <In id={pr.in} /> : <span />}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {quarterIdx > 0 && pairs.length === 0 && <p className="text-xs text-gray-500 mb-2">Geen wissels t.o.v. kwart {quarterIdx}.</p>}
+                  {stayOnBench.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs text-gray-500">{quarterIdx > 0 ? 'Blijft op de bank:' : 'Op de bank:'}</span>
+                      {stayOnBench.map(id => (
+                        <span key={id} className="px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-600">{name(id)}</span>
+                      ))}
+                    </div>
+                  )}
+                  {bench.length === 0 && pairs.length === 0 && <p className="text-xs text-gray-500">Geen wisselspelers.</p>}
+                </>
+              );
+            })()}
           </div>
 
           {!isViewing && message && (
