@@ -7,6 +7,7 @@ import { LiveMatch } from './components/LiveMatch';
 import { Settings } from './components/Settings';
 import { Insights } from './components/Insights';
 import { SplashScreen } from './components/SplashScreen';
+import { MatchPrep } from './components/MatchPrep';
 
 // Importeer Firebase config en Firestore functies
 import { db } from './firebase'; 
@@ -36,7 +37,7 @@ export default function App() {
   }, []);
 
   // Nieuwe versie automatisch laden, maar nooit midden in het registreren van een wedstrijd.
-  useAutoUpdate(view !== 'game');
+  useAutoUpdate(view !== 'game' && view !== 'prep');
   const [currentGame, setCurrentGame] = useState<Game | null>(null);
   const [editBackup, setEditBackup] = useState<Game | null>(null);
   const [editReturnView, setEditReturnView] = useState<'dashboard' | 'history'>('dashboard');
@@ -68,6 +69,9 @@ export default function App() {
   useEffect(() => {
     if (!isAdminMode && view === 'insights') {
       setView('dashboard');
+    }
+    if (!isAdminMode && view === 'prep') {
+      setView('history');
     }
   }, [isAdminMode, view]);
 
@@ -124,13 +128,10 @@ export default function App() {
     setView('game');
   };
 
-  // 4. START NIEUWE WEDSTRIJD
-  const startNewGame = async () => {
-    if (players.length === 0) return;
-    
+  const createEmptyGame = (): Game => {
     const newId = Date.now();
     const now = new Date();
-    const game: Game = {
+    return {
       id: newId,
       date: now.toISOString(),
       seasonId: getSeasonId(now),
@@ -154,6 +155,13 @@ export default function App() {
       isAway: false,
       notes: ''
     };
+  };
+
+  // 4. START NIEUWE WEDSTRIJD
+  const startNewGame = async () => {
+    if (players.length === 0) return;
+    const game = createEmptyGame();
+    const newId = game.id;
 
     try {
       // We maken het document direct aan in de DB zodat LiveMatch kan syncen
@@ -164,6 +172,42 @@ export default function App() {
       setView('game');
     } catch (error) {
       console.error("Fout bij aanmaken wedstrijd:", error);
+    }
+  };
+
+  // WEDSTRIJD VOORBEREIDEN: nieuwe of bestaande voorbereiding (status 'planned') openen.
+  const [prepGame, setPrepGame] = useState<Game | null>(null);
+  // 'view' = alleen-lezen opstelling om de ploeg te briefen (met knop Aanpassen).
+  const [prepMode, setPrepMode] = useState<'view' | 'edit'>('edit');
+  const openPrep = (game?: Game, mode: 'view' | 'edit' = 'edit') => {
+    setPrepGame(game ? JSON.parse(JSON.stringify(game)) : { ...createEmptyGame(), status: 'planned' });
+    setPrepMode(mode);
+    setView('prep');
+  };
+  const savePrep = async (game: Game) => {
+    try {
+      await setDoc(doc(db, "games", game.id.toString()), game);
+      setPrepGame(null);
+      setView('history');
+    } catch (error) {
+      console.error("Fout bij opslaan voorbereiding:", error);
+      alert("Kon de voorbereiding niet opslaan.");
+    }
+  };
+
+  // Echte wedstrijd starten vanuit een voorbereiding: alles (tegenstander, aanwezigen,
+  // opstelling per kwart) wordt overgenomen. editBackup = de voorbereiding, zodat Annuleren
+  // die terugzet i.p.v. alles te verwijderen.
+  const startFromPlan = async (plan: Game) => {
+    const game: Game = { ...plan, status: 'setup' };
+    try {
+      await setDoc(doc(db, "games", game.id.toString()), game);
+      setEditBackup(JSON.parse(JSON.stringify(plan)));
+      setEditReturnView('history');
+      setCurrentGame(game);
+      setView('game');
+    } catch (error) {
+      console.error("Fout bij starten vanuit voorbereiding:", error);
     }
   };
 
@@ -248,11 +292,27 @@ export default function App() {
           onDeleteGame={deleteGame}
           onEditGame={editGame}
           startNewGame={startNewGame}
+          onPrepareGame={() => openPrep()}
+          onViewPlan={(g) => openPrep(g, 'view')}
+          onStartPlan={startFromPlan}
           canStart={players.length > 0}
           isAdminMode={isAdminMode}
           initialExpandedGameId={expandGameId}
           onExpandConsumed={() => setExpandGameId(null)}
         />
+      )}
+
+      {view === 'prep' && prepGame && isAdminMode && (
+        <div dir="ltr" lang="nl">
+          <MatchPrep
+            initialGame={prepGame}
+            players={players}
+            games={games}
+            onSave={savePrep}
+            initialMode={prepMode}
+            onCancel={() => { setPrepGame(null); setView('history'); }}
+          />
+        </div>
       )}
 
       {view === 'game' && currentGame && (
@@ -267,13 +327,15 @@ export default function App() {
             // enkel bij status 'finished' gaat het écht om een reeds afgeronde wedstrijd die
             // bewerkt wordt, waarbij Annuleren de wijzigingen ongedaan moet maken i.p.v. verwijderen.
             isEditingCompletedGame={editBackup?.status === 'finished'}
+            startedFromPlan={editBackup?.status === 'planned'}
             onCancel={async () => {
               if (currentGame) {
                 try {
                   const gameRef = doc(db, "games", currentGame.id.toString());
-                  if (editBackup?.status === 'finished') {
+                  if (editBackup?.status === 'finished' || editBackup?.status === 'planned') {
                     // Bewerken geannuleerd: oorspronkelijke (finished) wedstrijd terugzetten,
-                    // exact zoals ze was voor het bewerken.
+                    // exact zoals ze was voor het bewerken. Idem voor een wedstrijd die vanuit
+                    // een voorbereiding gestart werd: de voorbereiding blijft bewaard.
                     await setDoc(gameRef, editBackup);
                   } else {
                     // Wedstrijd was (nog) niet afgerond — hetzij nieuw gestart, hetzij een lopende
@@ -285,7 +347,7 @@ export default function App() {
                   console.error("Fout bij annuleren:", error);
                 }
               }
-              const returnView = editBackup?.status === 'finished' ? editReturnView : 'dashboard';
+              const returnView = editBackup?.status === 'finished' || editBackup?.status === 'planned' ? editReturnView : 'dashboard';
               setCurrentGame(null);
               setEditBackup(null);
               setView(returnView);
@@ -296,7 +358,7 @@ export default function App() {
 
       </div>
 
-      {view !== 'game' && (
+      {view !== 'game' && view !== 'prep' && (
         <Navigation
           view={view}
           setView={setView}

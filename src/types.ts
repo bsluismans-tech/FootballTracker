@@ -119,11 +119,23 @@ export interface Game {
   parentsPresent: number[];
   notes?: string;
   currentQuarter?: number; // Kwart (1-4) dat momenteel bezig is tijdens een live wedstrijd
-  status?: 'setup' | 'active' | 'finished' | 'cancelled';
+  // 'planned' = voorbereide wedstrijd (opstelling op voorhand gemaakt, nog niet gestart). Telt
+  // nergens mee (dashboard, statistieken, badges filteren op 'active'/'finished').
+  status?: 'planned' | 'setup' | 'active' | 'finished' | 'cancelled';
+  // Enkel bij een voorbereide wedstrijd: wat de trainer vastzette en de speeltijdkeuzes, zodat
+  // de voorbereiding later opnieuw bewerkt/gegenereerd kan worden.
+  plan?: GamePlan;
   // Eindresultaat, vastgelegd bij het opslaan zodat dit niet telkens herberekend hoeft te worden.
   finalScoreFor?: number;
   finalScoreAgainst?: number;
   result?: GameResult;
   lastUpdate?: string;
   endTime?: string;
+}
+
+export interface GamePlan {
+  // Per kwart (index 0-3): door de trainer vastgezette posities -> speler-id.
+  pins: Partial<Record<FieldPosition, number>>[];
+  // Speeltijdvoorkeur per speler-id (ontbreekt = normaal).
+  playtime: Record<string, 'minder' | 'meer' | 'alles'>;
 }

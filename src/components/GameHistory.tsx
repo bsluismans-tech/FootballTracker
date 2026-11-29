@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Check, X, Trash2, ChevronRight, ChevronLeft, Edit3, Plus } from 'lucide-react';
+import { Check, X, Trash2, ChevronRight, ChevronLeft, Edit3, Plus, ClipboardList, Play, Home, MapPin, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Game, Player } from '../types';
 import { getDateLocale } from '../i18n';
@@ -16,6 +16,11 @@ interface Props {
   onDeleteGame: (id: number) => void;
   onEditGame: (game: Game) => void;
   startNewGame: () => void;
+  // Wedstrijdvoorbereiding (enkel admin): nieuwe voorbereiding, opstelling bekijken (met daarin
+  // Aanpassen), of de wedstrijd starten.
+  onPrepareGame: () => void;
+  onViewPlan: (game: Game) => void;
+  onStartPlan: (game: Game) => void;
   canStart: boolean;
   isAdminMode: boolean;
   // Als er vanuit het Dashboard op een wedstrijd getikt is, opent hier meteen de detailpagina ervan.
@@ -23,7 +28,7 @@ interface Props {
   onExpandConsumed?: () => void;
 }
 
-export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onEditGame, startNewGame, canStart, isAdminMode, initialExpandedGameId, onExpandConsumed }) => {
+export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onEditGame, startNewGame, onPrepareGame, onViewPlan, onStartPlan, canStart, isAdminMode, initialExpandedGameId, onExpandConsumed }) => {
   const { t } = useTranslation();
   // Geselecteerde wedstrijd = detailpagina open; null = overzicht. Terug (knop of telefoon)
   // brengt je naar het overzicht op dezelfde scrollpositie.
@@ -41,6 +46,10 @@ export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onE
   // --- FILTERING ---
   // Alleen voltooide wedstrijden tonen in de geschiedenis
   const finishedGames = games.filter(g => g.status === 'finished');
+  // Voorbereide wedstrijden, eerstvolgende bovenaan (enkel zichtbaar voor admin).
+  const plannedGames = games
+    .filter(g => g.status === 'planned')
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
   // Badges per seizoen, om per wedstrijd te tonen welke nieuwe badges er behaald werden.
   const milestonesByGame = useMemo(() => {
@@ -182,7 +191,8 @@ export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onE
 
   // --- OVERZICHT ---
   return (
-    <div className="max-w-2xl mx-auto p-4 pb-40"> {/* pb-40 voor ruimte boven de sticky button */}
+    <div className={`max-w-2xl mx-auto p-4 ${isAdminMode ? 'pb-56' : 'pb-40'}`}>
+      {/* Extra ruimte onderaan voor de twee sticky knoppen (enkel in admin-modus zichtbaar) */}
       {/* Header Sectie */}
       <div className="flex justify-between items-center mb-6 px-1 pt-2">
         <div className="flex items-center gap-2.5">
@@ -191,6 +201,55 @@ export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onE
         </div>
       </div>
       
+      {isAdminMode && plannedGames.length > 0 && (
+        <section dir="ltr" lang="nl" className="mb-6 space-y-3">
+          <h2 className="text-base font-semibold text-navy px-1">Voorbereid</h2>
+          {plannedGames.map(g => {
+            const complete = g.quarters.every(q => Object.keys(q.lineup || {}).length === 8);
+            return (
+              <div key={g.id} className="bg-white rounded-2xl shadow-sm ring-1 ring-navy/5 p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-gray-500">
+                      {new Date(g.date).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' })}
+                    </div>
+                    <div className="font-semibold text-navy leading-tight truncate">
+                      {g.isAway ? `${g.opponent || 'Tegenstander'} - Kaulille` : `Kaulille - ${g.opponent || 'Tegenstander'}`}
+                    </div>
+                    <div className="mt-1 flex items-center gap-3 text-xs text-gray-500">
+                      <span className="inline-flex items-center gap-1">{g.isAway ? <MapPin size={12} /> : <Home size={12} />}{g.isAway ? 'Uit' : 'Thuis'}</span>
+                      <span className="inline-flex items-center gap-1"><Users size={12} />{g.playersPresent.length} spelers</span>
+                      {!complete && <span className="text-amber-600 font-semibold">opstelling onvolledig</span>}
+                    </div>
+                  </div>
+                  <button
+                    onClick={(e) => openConfirm(e, g)}
+                    aria-label="Voorbereiding verwijderen"
+                    className="p-2 -m-1 text-gray-400 hover:text-red-600 rounded-lg"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => onViewPlan(g)}
+                    className="h-10 flex items-center justify-center gap-1.5 bg-white ring-1 ring-navy/10 text-navy rounded-xl font-semibold text-sm active:scale-[0.98] transition-all"
+                  >
+                    <ClipboardList size={15} /> Opstelling
+                  </button>
+                  <button
+                    onClick={() => onStartPlan(g)}
+                    className="h-10 flex items-center justify-center gap-1.5 bg-navy text-white rounded-xl font-semibold text-sm active:scale-[0.98] transition-all"
+                  >
+                    <Play size={15} className="text-volt" /> Start wedstrijd
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
       <div className="space-y-3">
         {finishedGames.length === 0 ? (
           <div className="bg-white p-12 rounded-2xl text-center border-2 border-dashed border-navy/10">
@@ -249,7 +308,7 @@ export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onE
       {/* STICKY CONTAINER VOOR NIEUWE WEDSTRIJD KNOP (alleen zichtbaar in Admin mode) */}
       {isAdminMode && (
         <div dir="ltr" lang="nl" className="fixed bottom-[6.25rem] left-0 right-0 px-4 z-40 pointer-events-none">
-          <div className="max-w-2xl mx-auto">
+          <div className="max-w-2xl mx-auto flex flex-col gap-2">
             <button
               onClick={startNewGame}
               disabled={!canStart}
@@ -257,6 +316,14 @@ export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onE
             >
               <Plus size={18} strokeWidth={2.5} />
               Nieuwe wedstrijd
+            </button>
+            <button
+              onClick={onPrepareGame}
+              disabled={!canStart}
+              className="pointer-events-auto w-full h-12 bg-white text-navy rounded-xl text-sm font-semibold shadow-lg shadow-navy/15 ring-1 ring-navy/15 disabled:text-gray-400 disabled:shadow-none flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+            >
+              <ClipboardList size={17} />
+              Wedstrijd voorbereiden
             </button>
           </div>
         </div>

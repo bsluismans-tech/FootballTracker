@@ -15,3 +15,24 @@ export const POSITION_LABELS: Record<FieldPosition, string> = FIELD_POSITIONS.re
   (acc, { value, label }) => ({ ...acc, [value]: label }),
   {} as Record<FieldPosition, string>
 );
+
+// Korte labels voor in de compacte vakjes op het veld (rij geeft al context: verdediging/aanval).
+export const POSITION_SHORT_LABELS: Record<FieldPosition, string> = {
+  keeper: 'Keeper',
+  verdediger_links: 'Links',
+  verdediger_centraal: 'Centraal',
+  verdediger_rechts: 'Rechts',
+  middenvelder: 'Midden',
+  aanvaller_links: 'Links',
+  spits: 'Spits',
+  aanvaller_rechts: 'Rechts',
+};
+
+// Visuele opstelling (dubbele ruit): aanval bovenaan (richting tegenstander), keeper onderaan.
+export const FORMATION_ROWS: FieldPosition[][] = [
+  ['aanvaller_links', 'spits', 'aanvaller_rechts'],
+  ['middenvelder'],
+  ['verdediger_links', 'verdediger_centraal', 'verdediger_rechts'],
+  ['keeper'],
+];
+

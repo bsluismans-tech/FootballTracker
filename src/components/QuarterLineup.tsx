@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Hand, Clock } from 'lucide-react';
 import type { Player, Quarter, FieldPosition, Game } from '../types';
 import { formatMinute, getQuarterMinute } from '../utils/matchTime';
+import { FORMATION_ROWS, POSITION_SHORT_LABELS } from '../utils/positions';
 
 interface Props {
   quarter: Quarter;
@@ -9,6 +10,10 @@ interface Props {
   currentGame: Game;
   onUpdateQuarter: (updates: Partial<Quarter>) => void;
   onCancel: () => void;
+  // True als je hier zit via "Opstelling wijzigen" (een al bevestigde opstelling aanpassen):
+  // dan tonen we de score en een Annuleren-knop. Niet bij de eerste ingave of bij het bevestigen
+  // van een vooraf ingevulde opstelling uit een wedstrijdvoorbereiding.
+  isEditing: boolean;
 }
 
 // Volgorde waarin de focus automatisch verspringt na het toewijzen van een speler.
@@ -23,31 +28,11 @@ const POSITION_ORDER: FieldPosition[] = [
   'aanvaller_rechts',
 ];
 
-// Korte labels voor in de compacte vakjes op het veld (rij geeft al context: verdediging/aanval).
-const POSITION_SHORT_LABELS: Record<FieldPosition, string> = {
-  keeper: 'Keeper',
-  verdediger_links: 'Links',
-  verdediger_centraal: 'Centraal',
-  verdediger_rechts: 'Rechts',
-  middenvelder: 'Midden',
-  aanvaller_links: 'Links',
-  spits: 'Spits',
-  aanvaller_rechts: 'Rechts',
-};
-
-// Visuele opstelling (dubbele ruit): aanval bovenaan (richting tegenstander), keeper onderaan.
-const FORMATION_ROWS: FieldPosition[][] = [
-  ['aanvaller_links', 'spits', 'aanvaller_rechts'],
-  ['middenvelder'],
-  ['verdediger_links', 'verdediger_centraal', 'verdediger_rechts'],
-  ['keeper'],
-];
-
 // Bij het (her)openen focussen we meteen de eerste positie die nog leeg is.
 const computeInitialFocus = (lineup: Partial<Record<FieldPosition, number>>): FieldPosition =>
   POSITION_ORDER.find(pos => lineup[pos] == null) || 'keeper';
 
-export const QuarterLineup: React.FC<Props> = ({ quarter, presentPlayers, currentGame, onUpdateQuarter, onCancel }) => {
+export const QuarterLineup: React.FC<Props> = ({ quarter, presentPlayers, currentGame, onUpdateQuarter, onCancel, isEditing }) => {
   const [focusedPosition, setFocusedPosition] = useState<FieldPosition>(() =>
     computeInitialFocus(quarter.lineup || {})
   );
@@ -69,12 +54,8 @@ export const QuarterLineup: React.FC<Props> = ({ quarter, presentPlayers, curren
   const rightName = currentGame.isAway ? 'Kaulille' : (currentGame.opponent || 'Tegenstander');
   const rightScore = currentGame.isAway ? totalOurGoals : totalOpponentGoals;
 
-  // Was de opstelling al volledig toen dit scherm geopend werd? Dan zit je hier via "Opstelling
-  // wijzigen" (bewerken), en tonen we een Annuleren-knop om terug te gaan zonder verder te wijzigen.
-  // Bij de allereerste, nog onvolledige opstelling van een kwart is er niets om naar terug te keren.
-  const [canCancel] = useState<boolean>(() =>
-    POSITION_ORDER.every(pos => (quarter.lineup || {})[pos] != null)
-  );
+  const canCancel = isEditing;
+
 
   const sortedPresentPlayers = [...presentPlayers].sort((a, b) => a.name.localeCompare(b.name));
   const lineup = quarter.lineup || {};

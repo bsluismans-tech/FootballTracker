@@ -22,6 +22,8 @@ interface Props {
   // wedstrijd (dan verwijdert Annuleren de hele wedstrijd). Bepaalt zowel het gedrag in App.tsx
   // (onCancel) als de tekst van de bevestigingspop-up hieronder.
   isEditingCompletedGame: boolean;
+  // Gestart vanuit een wedstrijdvoorbereiding: Annuleren zet de voorbereiding terug.
+  startedFromPlan?: boolean;
 }
 
 type Step = 'setup' | 'play' | 'review';
@@ -32,7 +34,7 @@ type Step = 'setup' | 'play' | 'review';
 const isLineupComplete = (quarter?: Quarter) =>
   !!quarter && FIELD_POSITIONS.every(({ value }) => quarter.lineup?.[value] != null);
 
-export const LiveMatch: React.FC<Props> = ({ currentGame, players, onUpdateGame, onSave, onCancel, isEditingCompletedGame }) => {
+export const LiveMatch: React.FC<Props> = ({ currentGame, players, onUpdateGame, onSave, onCancel, isEditingCompletedGame, startedFromPlan }) => {
   // Bij het (verder) invullen van een live wedstrijd (vanuit het Dashboard) starten we
   // meteen in het juiste kwart in plaats van opnieuw bij de opstelling.
   // Bij het bewerken van een afgeronde wedstrijd slaan we het setup-scherm over en tonen we
@@ -50,8 +52,13 @@ export const LiveMatch: React.FC<Props> = ({ currentGame, players, onUpdateGame,
   // Aan het begin van elk kwart moet de basisopstelling bevestigd zijn voor er doelpunten/
   // tackles/... geregistreerd kunnen worden — maar staat die al volledig (bv. bij het bewerken
   // van een afgeronde wedstrijd), dan gaan we meteen naar het actiescherm.
+  // Een kwart dat nog niet gestart is (geen startedAt), toont altijd eerst de opstelling ter
+  // bevestiging — ook als die al volledig ingevuld is vanuit een voorbereiding. Pas bij
+  // Bevestigen start de klok. Uitzondering: bij het bewerken van een afgeronde wedstrijd.
+  const needsLineupStep = (quarter?: Quarter) =>
+    !isLineupComplete(quarter) || (!quarter?.startedAt && !isEditingCompletedGame);
   const [quarterPhase, setQuarterPhase] = useState<'lineup' | 'actions'>(() =>
-    isLineupComplete(currentGame.quarters[initialQuarterIdx]) ? 'actions' : 'lineup'
+    needsLineupStep(currentGame.quarters[initialQuarterIdx]) ? 'lineup' : 'actions'
   );
   // Onderscheid tussen de allereerste, nog lege opstelling-ingave van een kwart (Terug-knop
   // moet er staan, net als bij elke andere stap) en het nadien wijzigen van een al bevestigde
@@ -89,7 +96,7 @@ export const LiveMatch: React.FC<Props> = ({ currentGame, players, onUpdateGame,
       isFirstQuarterPhaseSync.current = false;
       return;
     }
-    setQuarterPhase(isLineupComplete(currentGame.quarters[activeQuarterIdx]) ? 'actions' : 'lineup');
+    setQuarterPhase(needsLineupStep(currentGame.quarters[activeQuarterIdx]) ? 'lineup' : 'actions');
     setIsEditingLineup(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeQuarterIdx]);
@@ -146,8 +153,22 @@ export const LiveMatch: React.FC<Props> = ({ currentGame, players, onUpdateGame,
         const gameRef = doc(db, "games", currentGame.id.toString());
         await updateDoc(gameRef, { status: 'active' });
       }
+      // Voorbereide opstellingen opschonen: wie intussen afwezig is, verdwijnt uit de nog niet
+      // gestarte kwarten; wisselspelers opnieuw afleiden (bv. een speler die toch meekwam).
+      const present = new Set(currentGame.playersPresent);
+      const cleanedQuarters = currentGame.quarters.map(q => {
+        if (q.startedAt) return q;
+        const lineup: Quarter['lineup'] = {};
+        (Object.entries(q.lineup || {}) as [keyof Quarter['lineup'], number][]).forEach(([pos, id]) => {
+          if (present.has(id)) lineup[pos] = id;
+        });
+        const onField = new Set(Object.values(lineup));
+        return { ...q, lineup, substitutes: currentGame.playersPresent.filter(id => !onField.has(id)) };
+      });
+      onUpdateGame({ ...currentGame, quarters: cleanedQuarters });
       setCurrentStep('play');
       setActiveQuarterIdx(0);
+      setQuarterPhase(needsLineupStep(cleanedQuarters[0]) ? 'lineup' : 'actions');
     } else if (currentStep === 'play') {
       // Bij 'lineup' gebeurt de voortgang automatisch zodra de opstelling compleet is
       // (zie QuarterLineup's onConfirm-call), dus deze knop is dan niet zichtbaar.
@@ -304,6 +325,7 @@ export const LiveMatch: React.FC<Props> = ({ currentGame, players, onUpdateGame,
           currentGame={currentGame}
           onUpdateQuarter={(updates) => updateQuarter(activeQuarterIdx, updates)}
           onCancel={() => { setQuarterPhase('actions'); setIsEditingLineup(false); }}
+          isEditing={isEditingLineup}
         />
       )}
 
@@ -419,6 +441,13 @@ export const LiveMatch: React.FC<Props> = ({ currentGame, players, onUpdateGame,
                   Bewerken annuleren?{' '}
                   <span className="text-sm font-normal block mt-1 text-gray-500">
                     De wijzigingen die je maakte worden ongedaan gemaakt. De wedstrijd blijft bestaan zoals ze was.
+                  </span>
+                </>
+              ) : startedFromPlan ? (
+                <>
+                  Wedstrijd annuleren?{' '}
+                  <span className="text-sm font-normal block mt-1 text-gray-500">
+                    Wat je registreerde wordt gewist. De voorbereiding blijft bewaard.
                   </span>
                 </>
               ) : (
