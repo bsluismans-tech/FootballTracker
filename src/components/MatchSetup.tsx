@@ -38,10 +38,10 @@ export const MatchSetup: React.FC<Props> = ({ currentGame, players, onUpdateGame
             <button
               key={p.id}
               onClick={() => onUpdateGame({...currentGame, playersPresent: currentGame.playersPresent.includes(p.id) ? currentGame.playersPresent.filter(id => id !== p.id) : [...currentGame.playersPresent, p.id]})}
-              className={`h-20 px-2 rounded-xl text-sm font-semibold text-center flex flex-col items-center justify-center leading-tight transition active:scale-[0.97] ${currentGame.playersPresent.includes(p.id) ? 'bg-navy text-white shadow-md' : 'bg-gray-100 text-gray-600'}`}
+              className={`h-12 px-2 rounded-xl text-sm font-semibold text-center flex flex-col items-center justify-center leading-tight transition active:scale-[0.97] ${currentGame.playersPresent.includes(p.id) ? 'bg-navy text-white shadow-md' : 'bg-gray-100 text-gray-600'}`}
             >
               {p.name}
-              {p.isGuest && <span className={`mt-1 text-xs font-semibold ${currentGame.playersPresent.includes(p.id) ? 'text-blue-200' : 'text-blue-600'}`}>Gast</span>}
+              {p.isGuest && <span className={`text-[11px] font-semibold ${currentGame.playersPresent.includes(p.id) ? 'text-blue-200' : 'text-blue-600'}`}>Gast</span>}
             </button>
           ))}
         </div>

@@ -204,7 +204,7 @@ export const MatchPrep: React.FC<Props> = ({ initialGame, players, games, onSave
 
   // --- Render-onderdelen ---
   const matchup = game.isAway ? `${game.opponent || 'Tegenstander'} - Kaulille` : `Kaulille - ${game.opponent || 'Tegenstander'}`;
-  const stepTitle = isViewing ? 'Opstelling' : step === 'setup' ? 'Wedstrijd voorbereiden' : 'Opstelling per kwart';
+  const stepTitle = isViewing ? 'Opstelling' : step === 'setup' ? 'Voorbereiding' : 'Opstelling per kwart';
 
   const renderPitch = () => (
     <div className="bg-green-50 rounded-2xl border-2 border-green-100 p-4 pt-6 pb-5 space-y-6">
