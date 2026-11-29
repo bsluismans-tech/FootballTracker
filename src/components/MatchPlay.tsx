@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Target, Axe, RefreshCw, ArrowUpCircle, X as CloseIcon, Goal, Clock, Trash2, Triangle, ListChecks, Bandage, Check } from 'lucide-react';
+import { Shield, Target, Axe, RefreshCw, ArrowUpCircle, X as CloseIcon, Goal, Clock, Trash2, Triangle, ListChecks, Bandage, Check, Eye } from 'lucide-react';
+import { useLiveViewerCount } from '../utils/liveViewers';
 import { vibrate } from '../utils/celebrate';
 import type { Player, Quarter, Game, FieldPosition, GoalType } from '../types';
 import { formatMinute, getQuarterMinute } from '../utils/matchTime';
@@ -26,6 +27,8 @@ export const MatchPlay: React.FC<Props> = ({
   handleButtonClick, handlePressStart, handlePressEnd, onEditLineup, viewMode
 }) => {
   const [goalToast, setGoalToast] = useState<{ key: number; text: string } | null>(null);
+  // Hoeveel mensen de wedstrijd meevolgen op het startscherm (de trainer zelf telt niet mee)
+  const viewerCount = useLiveViewerCount(currentGame.status === 'active' ? (currentGame.id as number) : null, { countOnly: true });
   const [wisselTarget, setWisselTarget] = useState<number | null>(null);
   const [quickStep, setQuickStep] = useState<QuickStep>('menu');
   const [pendingScorerId, setPendingScorerId] = useState<number | null>(null);
@@ -268,9 +271,17 @@ export const MatchPlay: React.FC<Props> = ({
           </p>
           <p className="font-display text-5xl font-bold leading-none tabular-nums">{leftScore}</p>
         </div>
-        {/* Lopende minuut centraal tussen de scores, zoals op het scorebord van het startscherm */}
-        <div className="shrink-0 px-2 bg-volt text-navy rounded-md py-1 flex items-center gap-1 font-display text-lg font-bold tabular-nums leading-none">
-          <Clock size={14} /> {formatMinute(getCurrentMinute())}
+        {/* Lopende minuut centraal tussen de scores, zoals op het scorebord van het startscherm,
+            met eronder hoeveel mensen er meekijken */}
+        <div className="shrink-0 flex flex-col items-center gap-1.5">
+          <div className="px-2 bg-volt text-navy rounded-md py-1 flex items-center gap-1 font-display text-lg font-bold tabular-nums leading-none">
+            <Clock size={14} /> {formatMinute(getCurrentMinute())}
+          </div>
+          {viewerCount != null && viewerCount > 0 && (
+            <span className="flex items-center gap-1 text-xs font-medium text-white/70 whitespace-nowrap">
+              <Eye size={13} /> {viewerCount === 1 ? '1 kijkt mee' : `${viewerCount} kijken mee`}
+            </span>
+          )}
         </div>
         <div className="text-center flex-1">
           <p className="text-sm font-medium text-white/60 truncate max-w-[100px] mx-auto">

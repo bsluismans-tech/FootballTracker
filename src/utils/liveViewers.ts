@@ -33,7 +33,9 @@ const getViewerId = () => {
   }
 };
 
-export const useLiveViewerCount = (gameId: number | null): number | null => {
+// countOnly: enkel het aantal meekijkers opvragen, zonder zelf mee te tellen (voor de trainer die
+// de wedstrijd registreert).
+export const useLiveViewerCount = (gameId: number | null, { countOnly = false }: { countOnly?: boolean } = {}): number | null => {
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export const useLiveViewerCount = (gameId: number | null): number | null => {
       // Enkel meetellen als de pagina effectief zichtbaar is (niet in een achtergrond-tab).
       if (document.visibilityState !== 'visible') return;
       try {
-        await setDoc(myRef, { lastSeen: serverTimestamp() });
+        if (!countOnly) await setDoc(myRef, { lastSeen: serverTimestamp() });
         const since = Timestamp.fromMillis(Date.now() - ACTIVE_WINDOW_MS);
         const snapshot = await getCountFromServer(query(viewersRef, where('lastSeen', '>', since)));
         setCount(snapshot.data().count);
@@ -58,7 +60,7 @@ export const useLiveViewerCount = (gameId: number | null): number | null => {
       }
     };
 
-    const leave = () => { deleteDoc(myRef).catch(() => {}); };
+    const leave = () => { if (!countOnly) deleteDoc(myRef).catch(() => {}); };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') beat();
       else leave();
@@ -75,7 +77,7 @@ export const useLiveViewerCount = (gameId: number | null): number | null => {
       window.removeEventListener('pagehide', leave);
       leave();
     };
-  }, [gameId]);
+  }, [gameId, countOnly]);
 
   return count;
 };
