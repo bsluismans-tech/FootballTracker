@@ -35,8 +35,10 @@ const isLineupComplete = (quarter?: Quarter) =>
 export const LiveMatch: React.FC<Props> = ({ currentGame, players, onUpdateGame, onSave, onCancel, isEditingCompletedGame }) => {
   // Bij het (verder) invullen van een live wedstrijd (vanuit het Dashboard) starten we
   // meteen in het juiste kwart in plaats van opnieuw bij de opstelling.
+  // Bij het bewerken van een afgeronde wedstrijd slaan we het setup-scherm over en tonen we
+  // meteen de registratie van kwart 1 (via Terug kan je de setup nog altijd aanpassen).
   const [currentStep, setCurrentStep] = useState<Step>(() =>
-    currentGame.status === 'active' ? 'play' : 'setup'
+    currentGame.status === 'active' || isEditingCompletedGame ? 'play' : 'setup'
   );
   const initialQuarterIdx = currentGame.status === 'active' && currentGame.currentQuarter
     ? Math.min(Math.max(currentGame.currentQuarter - 1, 0), 3)
@@ -173,6 +175,18 @@ export const LiveMatch: React.FC<Props> = ({ currentGame, players, onUpdateGame,
     }
   };
 
+  // Rechtstreeks naar een kwart springen via de bolletjes bovenaan. Tijdens een live wedstrijd
+  // enkel naar kwarten die al bezig/gespeeld zijn — vooruitspringen naar een nog niet gestart
+  // kwart zou het "Einde kwart"-moment (endedAt) van de tussenliggende kwarten overslaan.
+  const canJumpToQuarter = (idx: number) =>
+    isEditingCompletedGame || currentStep === 'review' || idx <= activeQuarterIdx || !!currentGame.quarters[idx]?.startedAt;
+
+  const jumpToQuarter = (idx: number) => {
+    if (!canJumpToQuarter(idx)) return;
+    setCurrentStep('play');
+    setActiveQuarterIdx(idx);
+  };
+
   const handleBack = () => {
     if (currentStep === 'review') {
       setCurrentStep('play');
@@ -250,11 +264,20 @@ export const LiveMatch: React.FC<Props> = ({ currentGame, players, onUpdateGame,
                 </div>
               );
             }
+            const canJump = currentStep !== 'setup' && canJumpToQuarter(idx);
             return (
-              <div
+              <button
                 key={idx}
-                className={`w-2 h-2 rounded-full transition-all duration-300 ${isPast ? 'bg-navy' : 'bg-gray-200'}`}
-              />
+                type="button"
+                onClick={() => jumpToQuarter(idx)}
+                disabled={!canJump}
+                aria-label={`Naar kwart ${idx + 1}`}
+                title={`Kwart ${idx + 1}`}
+                // Ruime, onzichtbare tikzone rond het kleine bolletje (vinger-vriendelijk).
+                className="-mx-1.5 w-6 h-11 flex items-center justify-center disabled:cursor-default"
+              >
+                <span className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${isPast ? 'bg-navy' : canJump ? 'bg-navy/30' : 'bg-gray-200'}`} />
+              </button>
             );
           })}
         </div>
