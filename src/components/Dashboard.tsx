@@ -414,7 +414,7 @@ export const Dashboard: React.FC<Props> = ({ players, games, startNewGame, canSt
               <CountUp value={stats.goalsFor} className="font-display text-7xl font-bold text-navy leading-[0.9] tabular-nums" />
               {matchCount > 0 && (
                 <p className="mb-1.5 text-xs font-medium text-gray-500">
-                  {t('dashboard.avgPerMatch', { value: formatOne(stats.goalsFor / matchCount) })}
+                  {t('dashboard.perMatch', { value: formatOne(stats.goalsFor / matchCount) })}
                 </p>
               )}
             </div>

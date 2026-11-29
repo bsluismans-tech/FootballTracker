@@ -44,7 +44,6 @@ export const ar: Locale = {
     // \u2066…\u2069 houdt "2026-2027" links-naar-rechts; anders toont de browser "2027-2026".
     season: 'موسم \u2066{{season}}\u2069',
     perMatch: '{{value}} في كل مباراة',
-    avgPerMatch: 'بمعدل {{value}} في كل مباراة',
     assistShare: '{{value}}% من الأهداف',
   },
   history: {

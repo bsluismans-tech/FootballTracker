@@ -45,7 +45,6 @@ export const nl = {
     fun: 'Plezier',
     season: 'Seizoen {{season}}',
     perMatch: '{{value}} per wedstrijd',
-    avgPerMatch: 'gemiddeld {{value}} per wedstrijd',
     assistShare: '{{value}}% van de doelpunten',
   },
   history: {

@@ -42,7 +42,6 @@ export const fr: Locale = {
     fun: 'Plaisir',
     season: 'Saison {{season}}',
     perMatch: '{{value}} par match',
-    avgPerMatch: 'en moyenne {{value}} par match',
     assistShare: '{{value}} % des buts',
   },
   history: {

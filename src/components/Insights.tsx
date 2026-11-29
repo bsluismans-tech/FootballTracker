@@ -572,7 +572,8 @@ const StrongestLineupCard: React.FC<{
       verdediging op zo weinig mogelijk tegendoelpunten, de aanval op zo veel mogelijk doelpunten, het middenveld op
       het doelsaldo. Elke speler staat er maar één keer in. Er wordt rekening
       gehouden met de sterkte van de tegenstander en met wie er naast de speler stond. Hoe meer minuten op een positie,
-      hoe betrouwbaarder: een korte invalbeurt moet dus duidelijk beter zijn om het te halen van een vaste waarde. Enkel spelers met minstens {LINEUP_MIN_MINUTES} minuten op die positie,
+      hoe betrouwbaarder: een korte invalbeurt moet dus duidelijk beter zijn om het te halen van een vaste waarde. Enkel spelers die dit seizoen minstens {IMPACT_MIN_MINUTES} minuten
+      speelden in minstens {IMPACT_MIN_GAMES} wedstrijden, en met minstens {LINEUP_MIN_MINUTES} minuten op die positie,
       verspreid over minstens {LINEUP_MIN_GAMES} wedstrijden.
     </p>
     {totalGames < IMPACT_MIN_GAMES || Object.keys(lineup).length === 0 ? (

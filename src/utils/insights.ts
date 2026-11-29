@@ -715,10 +715,18 @@ export const computeInsights = (games: Game[], players: Player[], seasonFilter: 
   const presentByGame = scopedGames.map(g => new Set(g.playersPresent));
   const impact = computeImpact(stints, playedIds, totalGames, presentByGame);
 
+  // Enkel spelers die genoeg speelden komen in aanmerking voor de sterkste opstelling: dezelfde
+  // grens als voor een impact-oordeel (~3 volledige wedstrijden). Anders kan iemand met een paar
+  // toevallig goede kwarten (bv. 30' op één positie) er op basis van te weinig data in komen.
+  const lineupEligibleIds = new Set(
+    playerInsights
+      .filter(p => p.minutesTotal >= IMPACT_MIN_MINUTES && p.matchesPresent >= IMPACT_MIN_GAMES)
+      .map(p => p.id)
+  );
   const strongestLineup = computeStrongestLineup(
     positionalStints,
     statsByPlayerAndPosition,
-    new Set(players.map(p => p.id)),
+    lineupEligibleIds,
     totalGames,
     new Map(impact.map(i => [i.playerId, i.estimate]))
   );

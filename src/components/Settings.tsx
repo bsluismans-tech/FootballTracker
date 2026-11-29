@@ -170,7 +170,6 @@ export const Settings: React.FC<Props> = ({ players, games, isAdminMode, initial
   const [confirm, setConfirm] = useState<{ id: number, name: string } | null>(null);
   const [playerName, setPlayerName] = useState('');
   const [newPlayerIsKeeper, setNewPlayerIsKeeper] = useState(false);
-  const [newPlayerIsGuest, setNewPlayerIsGuest] = useState(false);
 
   const addPlayer = async () => {
     if (!playerName.trim()) return;
@@ -178,11 +177,9 @@ export const Settings: React.FC<Props> = ({ players, games, isAdminMode, initial
     try {
       const newPlayer: Player = { id: newId, name: playerName.trim() };
       if (newPlayerIsKeeper) newPlayer.isKeeper = true;
-      if (newPlayerIsGuest) newPlayer.isGuest = true;
       await setDoc(doc(db, "players", newId.toString()), newPlayer);
       setPlayerName('');
       setNewPlayerIsKeeper(false);
-      setNewPlayerIsGuest(false);
     } catch (e) { console.error(e); }
   };
 
@@ -250,23 +247,16 @@ export const Settings: React.FC<Props> = ({ players, games, isAdminMode, initial
               onChange={e => setPlayerName(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && addPlayer()}
               placeholder="Naam van de speler..."
-              className="flex-1 p-3 bg-gray-50 border-none rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-navy/10 transition-all"
+              className="flex-1 min-w-0 p-3 bg-gray-50 border-none rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-navy/10 transition-all"
             />
             <button
               onClick={() => setNewPlayerIsKeeper(!newPlayerIsKeeper)}
               title="Keeper"
-              className={`px-3 rounded-xl transition-all flex items-center justify-center ${newPlayerIsKeeper ? 'bg-navy text-white shadow-sm' : 'bg-gray-100 text-gray-500'}`}
+              className={`shrink-0 px-3 rounded-xl transition-all flex items-center justify-center ${newPlayerIsKeeper ? 'bg-navy text-white shadow-sm' : 'bg-gray-100 text-gray-500'}`}
             >
               <Hand size={18} />
             </button>
-            <button
-              onClick={() => setNewPlayerIsGuest(!newPlayerIsGuest)}
-              title="Gastspeler (telt niet mee in Inzichten)"
-              className={`px-3 rounded-xl text-xs font-semibold transition-all ${newPlayerIsGuest ? 'bg-gray-100 text-blue-600' : 'bg-gray-100 text-gray-500'}`}
-            >
-              Gast
-            </button>
-            <button onClick={addPlayer} className="bg-navy text-white px-4 rounded-xl shadow-sm active:scale-95 transition-all">
+            <button onClick={addPlayer} className="shrink-0 bg-navy text-white px-4 rounded-xl shadow-sm active:scale-95 transition-all">
               <Plus size={20} strokeWidth={3} />
             </button>
           </div>
