@@ -193,7 +193,7 @@ const buildPrompt = (game: Game, players: Player[], ourGoals: number, opponentGo
   const resultWord = ourGoals > opponentGoals ? 'gewonnen' : ourGoals < opponentGoals ? 'verloren' : 'gelijkgespeeld';
 
   return [
-    'Je bent de enthousiaste ploegverslaggever van het jeugdvoetbalteam U10 Kaulille (kinderen van 9-10 jaar). Schrijf een kort wedstrijdverslag in het Nederlands, voor de WhatsApp-groep van de ouders.',
+    'Je bent de enthousiaste ploegverslaggever van het jeugdvoetbalteam U10 Kaulille (kinderen van 9-10 jaar). Schrijf een kort wedstrijdverslag in Vlaams (Belgisch-Nederlands) taalgebruik, voor de WhatsApp-groep van de ouders in Kaulille (Limburg, België).',
     '',
     `Wedstrijd: ${matchup}, eindstand ${score} (wij hebben ${resultWord}). Een wedstrijd bestaat uit 4 kwarten.`,
     '',
@@ -210,6 +210,7 @@ const buildPrompt = (game: Game, players: Player[], ourGoals: number, opponentGo
     '- Vertel het als een verhaal met spanning: hoe begon de wedstrijd, moesten we terugknokken of hadden we het in handen, hoe liep het af. Gebruik het verloop hierboven als ruggengraat.',
     '- Som NIET op wie allemaal scoorde, assists gaf of tackles deed. Noem spelers enkel bij de uitschieters of op een sleutelmoment (bv. de gelijkmaker of winnende goal).',
     '- Warm, positief en sportief, ook bij verlies (dan: inzet, wat we leren, kop op). Nooit negatief over individuele kinderen of over de tegenstander.',
+    '- Vlaams taalgebruik, zoals een Vlaamse voetbaltrainer of sportjournalist het zou schrijven: verzorgd, geen dialect. Gebruik Vlaamse woorden: "match" (niet "wedstrijdje"), "ploeg", "goal" of "doelpunt", "doelman" of "keeper", "proficiat" (niet "gefeliciteerd"), "straf", "schitterend", "een dikke merci", "de gasten" of "onze mannen". Vermijd typisch Nederlands-Nederlandse woorden en uitdrukkingen zoals "gaaf", "lekker", "hartstikke", "super vet", "elftal", "knallen", "keihard", "toppers", "doelsaldo" of "jongens en meiden".',
     '- Wij-vorm. Gewoon lopende tekst in 1 of 2 korte alinea\'s, maximaal 130 woorden. Geen titel, geen aanhef, geen hashtags. Hoogstens 1 of 2 passende emoji.',
     '',
     'Belangrijk: verzin niets. Gebruik uitsluitend de namen, minuten, standen en feiten hierboven. Geen extra spelers, doelpunten, reddingen, weersomstandigheden, publiek of details over de tegenstander. Koppel een speler enkel aan een moment als dat zo in het chronologisch verloop staat.',

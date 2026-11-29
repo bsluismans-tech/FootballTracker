@@ -72,7 +72,7 @@ export const composeResultImage = async (photo: File, info: ScoreboardInfo): Pro
 
     const unit = Math.min(w, h) / 100; // schaal alles relatief aan de kortste zijde
     const pad = unit * 4;
-    const bandH = unit * 26;
+    const bandH = unit * 30;
     const bandW = w - pad * 2;
     const bandX = pad;
     const bandY = h - bandH - pad;
@@ -93,13 +93,14 @@ export const composeResultImage = async (photo: File, info: ScoreboardInfo): Pro
     roundRect(ctx, bandX, bandY, bandW, unit * 0.9, unit * 0.45);
     ctx.fill();
 
-    const home = info.isAway ? info.opponent : 'Kaulille';
-    const away = info.isAway ? 'Kaulille' : info.opponent;
+    const home = info.isAway ? info.opponent : 'Kaulille U10';
+    const away = info.isAway ? 'Kaulille U10' : info.opponent;
     const homeScore = info.isAway ? info.opponentGoals : info.ourGoals;
     const awayScore = info.isAway ? info.ourGoals : info.opponentGoals;
 
     const centerX = w / 2;
-    const scoreY = bandY + bandH * 0.56;
+    // Score in het bovenste deel van de band, zodat de datum eronder vrij blijft.
+    const scoreY = bandY + bandH * 0.42;
 
     // Score in het midden, in een volt-blok.
     const scoreText = `${homeScore} - ${awayScore}`;
@@ -125,19 +126,11 @@ export const composeResultImage = async (photo: File, info: ScoreboardInfo): Pro
     fitFont(ctx, away.toUpperCase(), '700', nameSize, nameMaxW, display);
     ctx.fillText(away.toUpperCase(), bandX + bandW - (bandW - scoreW) / 4 - unit, scoreY);
 
-    // Klein label met ploeg + datum onder de score.
+    // Datum onder de score, met vrije ruimte tussen beide.
     const dateLabel = new Date(info.date).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' });
-    ctx.font = `600 ${unit * 2.8}px ${sans}`;
+    ctx.font = `600 ${unit * 3}px ${sans}`;
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.fillText(`U10 KAULILLE · ${dateLabel.toUpperCase()}`, centerX, bandY + bandH - unit * 3.2);
-
-    // Clublogo linksboven op de band (optioneel: als het niet laadt, gewoon zonder).
-    try {
-      const logo = await loadImage('/clublogo.png');
-      const logoH = unit * 12;
-      const logoW = (logo.naturalWidth / logo.naturalHeight) * logoH;
-      ctx.drawImage(logo, bandX + unit * 2, bandY - logoH * 0.55, logoW, logoH);
-    } catch { /* logo is een extraatje */ }
+    ctx.fillText(dateLabel.toUpperCase(), centerX, scoreY + scoreH / 2 + (bandY + bandH - (scoreY + scoreH / 2)) / 2);
 
     return await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Kon afbeelding niet maken'))), 'image/jpeg', 0.88)
