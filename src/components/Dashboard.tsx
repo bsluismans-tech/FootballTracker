@@ -376,7 +376,7 @@ export const Dashboard: React.FC<Props> = ({ players, games, startNewGame, canSt
                       className={`w-7 h-7 text-xs rounded-full flex items-center justify-center shrink-0 font-bold transition-all ${
                         result === 'W' ? 'bg-volt text-navy' : result === 'L' ? 'bg-red-500 text-white' : 'bg-gray-200 text-gray-600'
                       } ${i !== 0 ? 'ms-1.5' : ''} ${
-                        isMostRecent ? 'ring-2 ring-offset-2 ring-navy/30' : ''
+                        isMostRecent ? `ring-2 ring-offset-2 ${result === 'W' ? 'ring-volt' : result === 'L' ? 'ring-red-500' : 'ring-gray-300'}` : ''
                       }`}
                     >
                       {t(`dashboard.form${{ W: 'Win', L: 'Loss', D: 'Draw' }[result]}`)}
