@@ -179,8 +179,8 @@ export const nl = {
     badge_comeback_other: '{{count}} comebacks',
     badge_teamCleanSheet_one: '{{count}} keer de nul gehouden',
     badge_teamCleanSheet_other: '{{count}} keer de nul gehouden',
-    viewers_one: '{{count}} kijker volgt mee',
-    viewers_other: '{{count}} kijkers volgen mee',
+    viewers_one: '{{count}} kijker volgt deze match',
+    viewers_other: '{{count}} kijkers volgen deze match',
     // Bewust geen enkelvoud: zo stond het er al ("1 Reddingen").
     saves_one: '{{count}} Reddingen',
     saves_other: '{{count}} Reddingen',

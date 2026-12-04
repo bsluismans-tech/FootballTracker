@@ -280,7 +280,7 @@ export const MatchPlay: React.FC<Props> = ({
           {/* Ook bij 0 tonen, zodat de trainer ziet dat het werkt (en niet twijfelt) */}
           {viewerCount != null && (
             <span className={`flex items-center gap-1 text-xs font-medium whitespace-nowrap ${viewerCount > 0 ? 'text-white/70' : 'text-white/40'}`}>
-              <Eye size={13} /> {viewerCount === 0 ? 'Niemand kijkt mee' : viewerCount === 1 ? '1 kijkt mee' : `${viewerCount} kijken mee`}
+              <Eye size={13} /> {viewerCount === 0 ? 'Nog geen kijkers' : viewerCount === 1 ? '1 kijker' : `${viewerCount} kijkers`}
             </span>
           )}
         </div>
