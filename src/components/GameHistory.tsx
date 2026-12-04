@@ -9,6 +9,8 @@ import { computeSeasonBadges, type Milestone } from '../utils/badges';
 import { MilestoneList } from './Badges';
 import { LiveScoreboard } from './LiveScoreboard';
 import { useSubPage } from '../utils/useSubPage';
+import { getGameSeasonId, isInSeason } from '../utils/season';
+import { SeasonPicker } from './SeasonPicker';
 
 interface Props {
   games: Game[];
@@ -26,9 +28,12 @@ interface Props {
   // Als er vanuit het Dashboard op een wedstrijd getikt is, opent hier meteen de detailpagina ervan.
   initialExpandedGameId?: number | null;
   onExpandConsumed?: () => void;
+  // Gedeelde seizoenkeuze (App.tsx)
+  season: string;
+  onSeasonChange: (season: string) => void;
 }
 
-export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onEditGame, startNewGame, onPrepareGame, onViewPlan, onStartPlan, canStart, isAdminMode, initialExpandedGameId, onExpandConsumed }) => {
+export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onEditGame, startNewGame, onPrepareGame, onViewPlan, onStartPlan, canStart, isAdminMode, initialExpandedGameId, onExpandConsumed, season, onSeasonChange }) => {
   const { t } = useTranslation();
   // Geselecteerde wedstrijd = detailpagina open; null = overzicht. Terug (knop of telefoon)
   // brengt je naar het overzicht op dezelfde scrollpositie.
@@ -45,7 +50,10 @@ export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onE
 
   // --- FILTERING ---
   // Alleen voltooide wedstrijden tonen in de geschiedenis
-  const finishedGames = games.filter(g => g.status === 'finished');
+  const allFinishedGames = games.filter(g => g.status === 'finished');
+  // De lijst toont enkel het gekozen seizoen; de detailpagina vindt elke wedstrijd (bv. de
+  // laatste uitslag vanop het startscherm, ook als er een ander seizoen gekozen is).
+  const finishedGames = allFinishedGames.filter(g => isInSeason(g, season));
   // Voorbereide wedstrijden, eerstvolgende bovenaan (enkel zichtbaar voor admin).
   const plannedGames = games
     .filter(g => g.status === 'planned')
@@ -54,7 +62,7 @@ export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onE
   // Badges per seizoen, om per wedstrijd te tonen welke nieuwe badges er behaald werden.
   const milestonesByGame = useMemo(() => {
     const map = new Map<number, Milestone[]>();
-    const seasons = Array.from(new Set(finishedGames.map(g => g.seasonId).filter(Boolean)));
+    const seasons = Array.from(new Set(allFinishedGames.map(g => getGameSeasonId(g))));
     seasons.forEach(season => {
       computeSeasonBadges(games, players, season).milestones.forEach(m => {
         if (!map.has(m.gameId)) map.set(m.gameId, []);
@@ -96,7 +104,7 @@ export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onE
   );
 
   // --- DETAILPAGINA VAN ÉÉN WEDSTRIJD ---
-  const selectedGame = selectedGameId != null ? finishedGames.find(g => g.id === selectedGameId) : undefined;
+  const selectedGame = selectedGameId != null ? allFinishedGames.find(g => g.id === selectedGameId) : undefined;
   if (selectedGame) {
     const g = selectedGame;
     const milestones = milestonesByGame.get(g.id) ?? [];
@@ -199,6 +207,7 @@ export const GameHistory: React.FC<Props> = ({ games, players, onDeleteGame, onE
           <span aria-hidden className="w-1.5 h-8 rounded-sm bg-volt" />
           <h1 className="font-display text-4xl font-semibold text-navy leading-none">{t('history.title')}</h1>
         </div>
+        <SeasonPicker games={games} value={season} onChange={onSeasonChange} />
       </div>
       
       {isAdminMode && plannedGames.length > 0 && (

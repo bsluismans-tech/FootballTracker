@@ -21,6 +21,10 @@ export default function App() {
 
   const [view, setView] = useState('dashboard');
 
+  // Gekozen seizoen, gedeeld door alle pagina's. Standaard het seizoen van vandaag (vanaf
+  // 1 januari dus "Lente", vanaf 1 juli "Herfst").
+  const [season, setSeason] = useState<string>(() => getSeasonId());
+
   // Bij het wisselen van scherm altijd bovenaan beginnen (anders erft het nieuwe scherm de
   // scrollpositie van het vorige). useLayoutEffect: vóór het tekenen, dus zonder zichtbare sprong.
   useLayoutEffect(() => {
@@ -257,6 +261,8 @@ export default function App() {
           onEditGame={(game) => editGame(game, 'dashboard')}
           onViewGame={viewGameInHistory}
           onViewPlayer={viewPlayer}
+          season={season}
+          onSeasonChange={setSeason}
         />
       )}
 
@@ -269,6 +275,8 @@ export default function App() {
           onPlayerConsumed={() => setOpenPlayerId(null)}
           returnView={playerReturnView}
           onReturn={() => { setView(playerReturnView ?? 'settings'); setPlayerReturnView(null); }}
+          season={season}
+          onSeasonChange={setSeason}
         />
       )}
 
@@ -281,6 +289,8 @@ export default function App() {
           <Insights
             games={games}
             players={players.filter(p => !p.isGuest)}
+            season={season}
+            onSeasonChange={setSeason}
           />
         </div>
       )}
@@ -299,6 +309,8 @@ export default function App() {
           isAdminMode={isAdminMode}
           initialExpandedGameId={expandGameId}
           onExpandConsumed={() => setExpandGameId(null)}
+          season={season}
+          onSeasonChange={setSeason}
         />
       )}
 

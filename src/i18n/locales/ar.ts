@@ -10,6 +10,12 @@ export const ar: Locale = {
   language: {
     label: 'اللغة',
   },
+  season: {
+    label: 'الموسم',
+    lente: 'ربيع \u2066{{year}}\u2069',
+    herfst: 'خريف \u2066{{year}}\u2069',
+    all: 'كل المواسم',
+  },
   common: {
     opponent: 'الخصم',
     quarter: 'الربع {{number}}',

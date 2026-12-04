@@ -1,6 +1,7 @@
 import type { Game, Player, GoalType, FieldPosition, Quarter, Substitution } from '../types';
 import { GOAL_TYPE_LABELS } from './goalTypes';
 import { QUARTER_DURATION_MINUTES } from './matchTime';
+import { isInSeason } from './season';
 
 // Groepeert de 8 veldposities tot 4 bredere groepen voor de "speelminuten per positie"-
 // statistiek — makkelijker te vergelijken dan 8 aparte, vaak lege lijstjes.
@@ -117,9 +118,6 @@ export interface InsightsData {
   strongestLineup: Partial<Record<FieldPosition, LineupSlot>>;
 }
 
-// Alle seizoenen die in de data voorkomen, meest recente eerst.
-export const getAvailableSeasons = (games: Game[]): string[] =>
-  Array.from(new Set(games.map(g => g.seasonId).filter(Boolean))).sort((a, b) => b.localeCompare(a));
 
 export interface QuarterSegment {
   start: number; // minuut (inclusief) waarop dit segment begint
@@ -491,7 +489,7 @@ function reconstructQuarterMinutes(quarter: Quarter): {
 // Wedstrijden-geschiedenis en Dashboard.
 export const computeInsights = (games: Game[], players: Player[], seasonFilter: string): InsightsData => {
   const scopedGames = games.filter(
-    g => g.status === 'finished' && (seasonFilter === 'all' || g.seasonId === seasonFilter)
+    g => g.status === 'finished' && isInSeason(g, seasonFilter)
   );
 
   const goalsByPlayer: Record<number, number> = {};

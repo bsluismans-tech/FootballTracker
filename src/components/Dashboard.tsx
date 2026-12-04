@@ -10,8 +10,9 @@ import { MilestoneList } from './Badges';
 import { DashboardAtmosphere } from './DashboardAtmosphere';
 import { useWeather } from '../utils/weather';
 import { LanguagePicker } from './LanguagePicker';
+import { SeasonPicker } from './SeasonPicker';
 import type { Player, Game } from '../types';
-import { getSeasonId } from '../utils/season';
+import { getSeasonId, getSeasonLabel, isInSeason } from '../utils/season';
 import { useLiveViewerCount } from '../utils/liveViewers';
 import { CountUp } from './CountUp';
 
@@ -25,9 +26,12 @@ interface Props {
   onEditGame: (game: Game) => void;
   onViewGame: (game: Game) => void;
   onViewPlayer: (playerId: number) => void;
+  // Gedeelde seizoenkeuze (App.tsx)
+  season: string;
+  onSeasonChange: (season: string) => void;
 }
 
-export const Dashboard: React.FC<Props> = ({ players, games, startNewGame, canStart, isAdminMode, onLogoTap, onEditGame, onViewGame, onViewPlayer }) => {
+export const Dashboard: React.FC<Props> = ({ players, games, startNewGame, canStart, isAdminMode, onLogoTap, onEditGame, onViewGame, onViewPlayer, season, onSeasonChange }) => {
   const { t, i18n } = useTranslation();
   const [liveGame, setLiveGame] = useState<Game | null>(null);
   const [lastFinishedGame, setLastFinishedGame] = useState<Game | null>(null);
@@ -72,9 +76,12 @@ export const Dashboard: React.FC<Props> = ({ players, games, startNewGame, canSt
 
   const getPlayerName = (id: number) => players.find(p => p.id === id)?.name || 'Onbekend';
 
-  // --- BADGES & MIJLPALEN (lopend seizoen) ---
-  const season = getSeasonId();
+  // --- BADGES & MIJLPALEN (gekozen seizoen) ---
   const seasonBadges = useMemo(() => computeSeasonBadges(games, players, season), [games, players, season]);
+  // Voor de viering van een nieuwe badge tijdens een live wedstrijd telt altijd het lopende
+  // seizoen, ongeacht welk seizoen er bovenaan gekozen is.
+  const currentSeason = getSeasonId();
+  const currentSeasonBadges = useMemo(() => computeSeasonBadges(games, players, currentSeason), [games, players, currentSeason]);
   // Mijlpalen uit de laatste 2 wedstrijden waarin er behaald werden, nieuwste eerst.
   const recentMilestones = useMemo(() => {
     const ms = seasonBadges.milestones;
@@ -134,7 +141,7 @@ export const Dashboard: React.FC<Props> = ({ players, games, startNewGame, canSt
       let badgeLine: string | undefined;
       const scorerId = goal?.scorerId;
       if (scorerId != null && !players.find(p => p.id === scorerId)?.isGuest) {
-        const before = seasonBadges.players[scorerId]?.find(b => b.id === 'scorer')?.value ?? 0;
+        const before = currentSeasonBadges.players[scorerId]?.find(b => b.id === 'scorer')?.value ?? 0;
         const inThisGame = allGoals.filter(e => e.scorerId === scorerId).length;
         const milestone = liveGoalMilestone(before, inThisGame);
         if (milestone) badgeLine = t('badges.newBadge', { badge: t(`badges.names.${milestone.id}`) });
@@ -176,7 +183,8 @@ export const Dashboard: React.FC<Props> = ({ players, games, startNewGame, canSt
     return () => clearTimeout(timeout);
   }, [celebration]);
 
-  const finishedGames = games.filter(g => g.status === 'finished');
+  // Statistieken en vorm: enkel de wedstrijden van het gekozen seizoen.
+  const finishedGames = games.filter(g => g.status === 'finished' && isInSeason(g, season));
 
   const lastFiveGames = [...finishedGames]
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
@@ -302,7 +310,10 @@ export const Dashboard: React.FC<Props> = ({ players, games, startNewGame, canSt
           <span aria-hidden className="w-1.5 h-8 rounded-sm bg-volt" />
           <h1 className="font-display text-4xl font-semibold text-navy leading-none">U10 Kaulille</h1>
         </div>
-        <LanguagePicker />
+        <div className="flex items-center gap-1.5">
+          <SeasonPicker games={games} value={season} onChange={onSeasonChange} />
+          <LanguagePicker />
+        </div>
       </div>
 
       {/* Live Scoreboard / Laatste Resultaat */}
@@ -535,7 +546,7 @@ export const Dashboard: React.FC<Props> = ({ players, games, startNewGame, canSt
         />
         <div className="flex flex-col items-center">
           <p className="text-xs font-semibold text-navy/50">U10 Kaulille FC</p>
-          <p className="text-xs text-navy/40 font-medium mt-0.5">{t('dashboard.season', { season: getSeasonId() })}</p>
+          <p className="text-xs text-navy/40 font-medium mt-0.5">{getSeasonLabel(season, t)}</p>
           {isAdminMode && (
             <p dir="ltr" lang="nl" className="mt-1.5 text-xs font-semibold text-volt-ink bg-volt-soft px-2 py-0.5 rounded-md">Admin mode actief</p>
           )}

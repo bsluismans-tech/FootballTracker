@@ -9,6 +9,12 @@ export const en: Locale = {
   language: {
     label: 'Language',
   },
+  season: {
+    label: 'Season',
+    lente: 'Spring {{year}}',
+    herfst: 'Autumn {{year}}',
+    all: 'All seasons',
+  },
   common: {
     opponent: 'Opponent',
     quarter: 'Quarter {{number}}',

@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { Player, Game, FieldPosition } from '../types';
 import { computeQuarterSegments } from '../utils/insights';
 import { computeSeasonBadges } from '../utils/badges';
-import { getSeasonId } from '../utils/season';
+import { getSeasonLabel, isInSeason } from '../utils/season';
+import { SeasonPicker } from './SeasonPicker';
 import { BadgeGrid } from './Badges';
 import { db } from '../firebase';
 import { doc, setDoc, updateDoc, collection, writeBatch, query, where, getDocs } from 'firebase/firestore';
@@ -22,17 +23,22 @@ interface Props {
   // Scherm waar die speler vandaan geopend werd (bv. 'dashboard'): "terug" gaat dan daarheen.
   returnView?: string | null;
   onReturn?: () => void;
+  // Gedeelde seizoenkeuze (App.tsx)
+  season: string;
+  onSeasonChange: (season: string) => void;
 }
 
 // De tweede positie tonen we pas vanaf een half kwart: een invalbeurt van 2' is geen "positie".
 const SECOND_POSITION_MIN_MINUTES = 8;
 
 // --- SUBPAGINA: SPELERSFICHE (volledig scherm, met terugknop) ---
-const PlayerStatsPage: React.FC<{ player: Player; games: Game[]; onBack: () => void; backLabel: string }> = ({ player, games, onBack, backLabel }) => {
+const PlayerStatsPage: React.FC<{
+  player: Player; games: Game[]; onBack: () => void; backLabel: string;
+  season: string; onSeasonChange: (season: string) => void;
+}> = ({ player, games, onBack, backLabel, season, onSeasonChange }) => {
   const { t } = useTranslation();
-  // Alles in de spelersfiche (cijfers én badges) geldt voor het lopende seizoen.
-  const season = getSeasonId();
-  const finishedGames = games.filter(g => g.status === 'finished' && g.seasonId === season);
+  // Alles in de spelersfiche (cijfers én badges) geldt voor het gekozen seizoen.
+  const finishedGames = games.filter(g => g.status === 'finished' && isInSeason(g, season));
 
   const stats = finishedGames.reduce((acc, game) => {
     game.quarters.forEach(q => {
@@ -72,13 +78,16 @@ const PlayerStatsPage: React.FC<{ player: Player; games: Game[]; onBack: () => v
 
   return (
     <div className="max-w-2xl mx-auto p-4 pb-32 space-y-4">
-      {/* Terug naar de ploeg */}
-      <button
-        onClick={onBack}
-        className="flex items-center gap-1 -ms-1.5 pt-2 pe-2 py-1 text-navy font-semibold text-sm rounded-lg active:bg-navy/5 transition-colors"
-      >
-        <ChevronLeft size={20} className="rtl:rotate-180" /> {backLabel}
-      </button>
+      {/* Terug naar de ploeg + seizoenkeuze */}
+      <div className="flex items-center justify-between gap-2 pt-2">
+        <button
+          onClick={onBack}
+          className="flex items-center gap-1 -ms-1.5 pe-2 py-1 text-navy font-semibold text-sm rounded-lg active:bg-navy/5 transition-colors"
+        >
+          <ChevronLeft size={20} className="rtl:rotate-180" /> {backLabel}
+        </button>
+        <SeasonPicker games={games} value={season} onChange={onSeasonChange} />
+      </div>
 
       {/* Kop: navy kaart met de naam en de posities, in de stijl van een FIFA-kaart */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-navy to-navy-light p-6 text-center shadow-lg">
@@ -101,7 +110,7 @@ const PlayerStatsPage: React.FC<{ player: Player; games: Game[]; onBack: () => v
             {topPositions.map(pos => t(`positions.${pos}`)).join(' / ')}
           </p>
         )}
-        <p className="relative mt-1 text-white/60 text-xs font-medium">{t('team.playerSubtitle')} · {t('dashboard.season', { season })}</p>
+        <p className="relative mt-1 text-white/60 text-xs font-medium">{t('team.playerSubtitle')} · {getSeasonLabel(season, t)}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -144,9 +153,8 @@ const PlayerStatsPage: React.FC<{ player: Player; games: Game[]; onBack: () => v
 };
 
 // --- MAIN SETTINGS COMPONENT ---
-export const Settings: React.FC<Props> = ({ players, games, isAdminMode, initialPlayerId, onPlayerConsumed, returnView, onReturn }) => {
+export const Settings: React.FC<Props> = ({ players, games, isAdminMode, initialPlayerId, onPlayerConsumed, returnView, onReturn, season, onSeasonChange }) => {
   const { t } = useTranslation();
-  const season = getSeasonId();
   const teamBadges = useMemo(() => computeSeasonBadges(games, players, season).team, [games, players, season]);
 
   // Spelersfiche als subpagina: terug (knop of telefoon) brengt je naar de lijst op dezelfde plek.
@@ -218,15 +226,20 @@ export const Settings: React.FC<Props> = ({ players, games, isAdminMode, initial
         games={games}
         onBack={closePlayer}
         backLabel={openedFrom === 'dashboard' ? t('nav.start') : t('team.title')}
+        season={season}
+        onSeasonChange={onSeasonChange}
       />
     );
   }
 
   return (
     <div className="max-w-2xl mx-auto p-4 pb-32 space-y-6 select-none">
-      <header className="flex items-center gap-2.5 px-1 pt-2">
-        <span aria-hidden className="w-1.5 h-8 rounded-sm bg-volt" />
-        <h2 className="font-display text-4xl font-semibold text-navy leading-none">{t('team.title')}</h2>
+      <header className="flex items-center justify-between gap-3 px-1 pt-2">
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden className="w-1.5 h-8 rounded-sm bg-volt" />
+          <h2 className="font-display text-4xl font-semibold text-navy leading-none">{t('team.title')}</h2>
+        </div>
+        <SeasonPicker games={games} value={season} onChange={onSeasonChange} />
       </header>
 
       {/* Ploegbadges van het lopende seizoen */}

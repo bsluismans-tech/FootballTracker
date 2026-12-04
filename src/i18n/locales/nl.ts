@@ -11,6 +11,12 @@ export const nl = {
   language: {
     label: 'Taal',
   },
+  season: {
+    label: 'Seizoen',
+    lente: 'Lente {{year}}',
+    herfst: 'Herfst {{year}}',
+    all: 'Alle seizoenen',
+  },
   common: {
     opponent: 'Tegenstander',
     quarter: 'Kwart {{number}}',

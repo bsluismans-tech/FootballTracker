@@ -8,6 +8,7 @@
 // - Gastspelers krijgen geen badges.
 
 import type { Game, Player } from '../types';
+import { isInSeason } from './season';
 import { computeQuarterSegments, POSITION_TO_GROUP } from './insights';
 
 export type PlayerBadgeId =
@@ -123,7 +124,7 @@ const isComeback = (g: Game): boolean => {
 export function computeSeasonBadges(games: Game[], players: Player[], seasonId: string): SeasonBadges {
   const eligible = new Set(players.filter(p => !p.isGuest).map(p => p.id));
   const seasonGames = games
-    .filter(g => g.status === 'finished' && g.seasonId === seasonId)
+    .filter(g => g.status === 'finished' && isInSeason(g, seasonId))
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
   const playerValues = new Map<number, Record<PlayerBadgeId, number>>();

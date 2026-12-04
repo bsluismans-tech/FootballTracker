@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, Target, Shield, Clock, Users, Bandage, TrendingUp, Sparkles, Loader2, Trophy, FileText } from 'lucide-react';
 import type { Game, Player, FieldPosition } from '../types';
-import { computeInsights, getAvailableSeasons, IMPACT_MIN_GAMES, IMPACT_MIN_MINUTES, LINEUP_MIN_MINUTES, LINEUP_MIN_GAMES } from '../utils/insights';
+import { computeInsights, IMPACT_MIN_GAMES, IMPACT_MIN_MINUTES, LINEUP_MIN_MINUTES, LINEUP_MIN_GAMES } from '../utils/insights';
 import type { ImpactGroup, PlayerImpact, LineupSlot } from '../utils/insights';
-import { getSeasonId } from '../utils/season';
+import { isInSeason } from '../utils/season';
+import { SeasonPicker } from './SeasonPicker';
 import { generateTeamInsights, generatePlayerReport } from '../utils/aiTeamInsights';
 import type { TeamAiInsight } from '../utils/aiTeamInsights';
 import type { TeamInsight, InsightsData } from '../utils/insights';
@@ -44,6 +45,9 @@ const POSITION_TAB_LABELS: Record<FieldPosition, { full: string; abbr: string }>
 interface Props {
   games: Game[];
   players: Player[];
+  // Gedeelde seizoenkeuze (App.tsx)
+  season: string;
+  onSeasonChange: (season: string) => void;
 }
 
 interface LeaderboardEntry {
@@ -620,14 +624,12 @@ const StrongestLineupCard: React.FC<{
   </div>
 );
 
-export const Insights: React.FC<Props> = ({ games, players }) => {
-  const availableSeasons = useMemo(() => getAvailableSeasons(games), [games]);
-  const [seasonFilter, setSeasonFilter] = useState<string>(() => getSeasonId());
+export const Insights: React.FC<Props> = ({ games, players, season: seasonFilter, onSeasonChange }) => {
 
   const data = useMemo(() => computeInsights(games, players, seasonFilter), [games, players, seasonFilter]);
   // Zelfde selectie als computeInsights: voltooide wedstrijden in het gekozen seizoen.
   const scopedGames = useMemo(
-    () => games.filter(g => g.status === 'finished' && (seasonFilter === 'all' || g.seasonId === seasonFilter)),
+    () => games.filter(g => g.status === 'finished' && isInSeason(g, seasonFilter)),
     [games, seasonFilter]
   );
   const { team, players: playerInsights, duos, strongestLineup } = data;
@@ -767,19 +769,7 @@ export const Insights: React.FC<Props> = ({ games, players }) => {
           <span aria-hidden className="w-1.5 h-8 rounded-sm bg-volt" />
           <h1 className="font-display text-4xl font-semibold text-navy leading-none">Inzichten</h1>
         </div>
-        <select
-          value={seasonFilter}
-          onChange={e => setSeasonFilter(e.target.value)}
-          className="bg-white border border-navy/10 text-navy text-sm font-semibold rounded-xl px-3 py-2 shadow-sm"
-        >
-          {!availableSeasons.includes(seasonFilter) && (
-            <option value={seasonFilter}>{seasonFilter}</option>
-          )}
-          {availableSeasons.map(s => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-          <option value="all">Alle seizoenen</option>
-        </select>
+        <SeasonPicker games={games} value={seasonFilter} onChange={onSeasonChange} />
       </div>
 
       {team.totalGames === 0 ? (
