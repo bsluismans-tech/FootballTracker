@@ -165,7 +165,9 @@ export const LiveMatch: React.FC<Props> = ({ currentGame, players, onUpdateGame,
         const onField = new Set(Object.values(lineup));
         return { ...q, lineup, substitutes: currentGame.playersPresent.filter(id => !onField.has(id)) };
       });
-      onUpdateGame({ ...currentGame, quarters: cleanedQuarters });
+      // Ook lokaal op 'active' zetten (niet enkel in de database): o.a. het aantal meekijkers
+      // op het registratiescherm wordt enkel opgevraagd voor een lopende wedstrijd.
+      onUpdateGame({ ...currentGame, status: 'active', quarters: cleanedQuarters });
       setCurrentStep('play');
       setActiveQuarterIdx(0);
       setQuarterPhase(needsLineupStep(cleanedQuarters[0]) ? 'lineup' : 'actions');

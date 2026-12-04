@@ -277,9 +277,10 @@ export const MatchPlay: React.FC<Props> = ({
           <div className="px-2 bg-volt text-navy rounded-md py-1 flex items-center gap-1 font-display text-lg font-bold tabular-nums leading-none">
             <Clock size={14} /> {formatMinute(getCurrentMinute())}
           </div>
-          {viewerCount != null && viewerCount > 0 && (
-            <span className="flex items-center gap-1 text-xs font-medium text-white/70 whitespace-nowrap">
-              <Eye size={13} /> {viewerCount === 1 ? '1 kijkt mee' : `${viewerCount} kijken mee`}
+          {/* Ook bij 0 tonen, zodat de trainer ziet dat het werkt (en niet twijfelt) */}
+          {viewerCount != null && (
+            <span className={`flex items-center gap-1 text-xs font-medium whitespace-nowrap ${viewerCount > 0 ? 'text-white/70' : 'text-white/40'}`}>
+              <Eye size={13} /> {viewerCount === 0 ? 'Niemand kijkt mee' : viewerCount === 1 ? '1 kijkt mee' : `${viewerCount} kijken mee`}
             </span>
           )}
         </div>
